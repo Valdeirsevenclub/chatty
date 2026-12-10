@@ -54,7 +54,13 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException,
 from fastapi.responses import StreamingResponse
 
 from app.core.clients import supabase
-from app.core.config import FUNCTION_SECRET, GEMINI_FALLBACK_MODELS, MODEL_NAME
+from app.core.config import (
+    CHATTY_AI_DISABLED,
+    CHATTY_AI_DISABLED_MESSAGE,
+    FUNCTION_SECRET,
+    GEMINI_FALLBACK_MODELS,
+    MODEL_NAME,
+)
 from app.core.db import run_db
 from app.core import ssrf
 from app.core.uploads import read_upload_capped
@@ -586,6 +592,37 @@ async def widget_chat(
     ip = _client_ip(request)
     await _widget_rate_limit_or_429(bot, bot_id, ip, request.headers.get("x-widget-token"))
 
+    if CHATTY_AI_DISABLED:
+        disabled_reply = CHATTY_AI_DISABLED_MESSAGE
+        try:
+            await run_db(lambda: supabase.table("chatty_conversations").insert({
+                "bot_id": bot_id, "session_id": session_id, "role": "user",
+                "content": text, "sender": "visitor", "usage_units": usage_units,
+            }).execute())
+        except Exception:
+            logger.exception("Failed to save user conversation message (AI disabled)")
+        try:
+            await run_db(lambda: supabase.table("chatty_sessions").update({
+                "needs_attention": True,
+                "escalation_reason": "AI disabled by operator",
+                "priority": "normal",
+                "ai_paused": True,
+            }).eq("bot_id", bot_id).eq("session_id", session_id).execute())
+        except Exception:
+            pass
+        try:
+            bot_name = bot.get("name") or "Chatty"
+            bot_av = bot.get("avatar_url") or bot.get("logo_url")
+            await run_db(lambda: supabase.table("chatty_conversations").insert({
+                "bot_id": bot_id, "session_id": session_id, "role": "assistant",
+                "content": disabled_reply, "sender": "ai",
+                "sender_name": bot_name,
+                "sender_avatar": bot_av,
+            }).execute())
+        except Exception:
+            pass
+        return WidgetChatResponse(reply=disabled_reply, session_id=session_id, ai_paused=True)
+
     # 2. Fetch owner & handle unclaimed sandbox demos
     owner_id = bot.get("user_id")
     is_unclaimed_demo = bool(bot.get("claim_status") == "unclaimed" or not owner_id)
@@ -946,6 +983,42 @@ async def widget_chat_stream(body: WidgetChatRequest, request: Request, backgrou
 
     ip = _client_ip(request)
     await _widget_rate_limit_or_429(bot, bot_id, ip, request.headers.get("x-widget-token"))
+
+    if CHATTY_AI_DISABLED:
+        disabled_reply = CHATTY_AI_DISABLED_MESSAGE
+        try:
+            await run_db(lambda: supabase.table("chatty_conversations").insert({
+                "bot_id": bot_id, "session_id": session_id, "role": "user",
+                "content": text, "sender": "visitor", "usage_units": usage_units,
+            }).execute())
+        except Exception:
+            logger.exception("Failed to save user conversation message (AI disabled stream)")
+        try:
+            await run_db(lambda: supabase.table("chatty_sessions").update({
+                "needs_attention": True,
+                "escalation_reason": "AI disabled by operator",
+                "priority": "normal",
+                "ai_paused": True,
+            }).eq("bot_id", bot_id).eq("session_id", session_id).execute())
+        except Exception:
+            pass
+        try:
+            bot_name = bot.get("name") or "Chatty"
+            bot_av = bot.get("avatar_url") or bot.get("logo_url")
+            await run_db(lambda: supabase.table("chatty_conversations").insert({
+                "bot_id": bot_id, "session_id": session_id, "role": "assistant",
+                "content": disabled_reply, "sender": "ai",
+                "sender_name": bot_name,
+                "sender_avatar": bot_av,
+            }).execute())
+        except Exception:
+            pass
+
+        async def _disabled_stream():
+            yield f"data: {json.dumps({'type': 'token', 'text': disabled_reply})}\n\n"
+            yield f"data: {json.dumps({'type': 'done', 'reply': disabled_reply})}\n\n"
+
+        return StreamingResponse(_disabled_stream(), media_type="text/event-stream")
 
     owner_id = bot.get("user_id")
     is_unclaimed_demo = bool(bot.get("claim_status") == "unclaimed" or not owner_id)

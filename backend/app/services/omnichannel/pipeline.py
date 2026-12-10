@@ -28,6 +28,7 @@ import re
 from typing import Any, Optional
 
 from app.core.clients import supabase
+from app.core.config import CHATTY_AI_DISABLED, CHATTY_AI_DISABLED_MESSAGE
 from app.core.crypto import decrypt_secret
 from app.core.db import run_db
 from app.services.omnichannel.booking_bridge import (
@@ -400,6 +401,46 @@ class OmnichannelPipeline:
         except Exception:
             logger.exception("Failed to query session ai_paused status")
             session_row = None
+
+        if CHATTY_AI_DISABLED:
+            disabled_reply = CHATTY_AI_DISABLED_MESSAGE
+            try:
+                await run_db(
+                    lambda: supabase.table("chatty_sessions")
+                    .update({
+                        "needs_attention": True,
+                        "escalation_reason": "AI disabled by operator",
+                        "priority": "normal",
+                        "ai_paused": True,
+                    })
+                    .eq("bot_id", bot_id)
+                    .eq("session_id", session_id)
+                    .execute()
+                )
+            except Exception:
+                logger.exception("Failed to mark session paused while AI disabled")
+            try:
+                await run_db(
+                    lambda: supabase.table("chatty_conversations").insert({
+                        "bot_id": bot_id,
+                        "session_id": session_id,
+                        "role": "assistant",
+                        "content": disabled_reply,
+                        "sender": "ai",
+                    }).execute()
+                )
+            except Exception:
+                logger.exception("Failed to persist AI-disabled handoff reply")
+            try:
+                await self._dispatch_to_channel(
+                    message=message,
+                    text=disabled_reply,
+                    bot=bot,
+                    access_token=access_token,
+                )
+            except Exception:
+                logger.exception("Failed to dispatch AI-disabled handoff reply")
+            return {"status": "ai_disabled", "reply": disabled_reply}
 
         # 6. Check for resume / channel control commands (/start, /ai, /resume)
         clean_cmd = message.text.strip().lower()

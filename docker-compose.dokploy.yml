@@ -51,6 +51,7 @@ services:
       - traefik.http.services.chatty-api.loadbalancer.server.port=8000
     networks:
       - default
+      - chatty-supabase
 
   frontend:
     build:
@@ -99,7 +100,11 @@ services:
 
 # Compose sempre tenta criar `<project>_default`. No deckard o pool de
 # subnets acabou — reusa a overlay do Dokploy (sem bridge nova).
+# chatty-supabase: DB/Auth self-host (bridge já criada em /tmp/supabase-chatty).
 networks:
   default:
     name: dokploy-network
+    external: true
+  chatty-supabase:
+    name: chatty-supabase_default
     external: true

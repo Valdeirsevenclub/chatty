@@ -11,6 +11,8 @@
 
 ## Pré-requisito (Supabase)
 
+No deckard: self-host em `/tmp/supabase-chatty` → `https://chatty-sb.apps.7club.com.br` (rede `chatty-supabase_default`).
+
 Chatty **exige** projeto Supabase (Auth + Postgres + Storage + Realtime):
 
 1. Criar free em https://supabase.com
@@ -28,6 +30,11 @@ SUPABASE_DB_PASSWORD=...
 FUNCTION_SECRET=...
 BYOK_ENCRYPTION_KEY=...
 GEMINI_API_KEY=...
+CHATTY_AI_DISABLED=true
+CHATTY_AI_DISABLED_MESSAGE=Recebemos sua mensagem. Um atendente humano vai responder em breve.
 ```
+
+Com `CHATTY_AI_DISABLED=true` o widget/canais **não** chamam LLM — só gravam a mensagem e respondem com a handoff fixa.
+
 
 Sem isso o stack sobe (`/health` ok), mas login/dados não fecham.

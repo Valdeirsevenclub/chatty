@@ -69,6 +69,14 @@ def require_function_secret() -> str:
 CHATTY_ENFORCE_AI_QUOTAS = os.environ.get("CHATTY_ENFORCE_AI_QUOTAS", "true").strip().lower() in {
     "1", "true", "yes", "on"
 }
+# Operator kill-switch: skip LLM replies and acknowledge with a fixed handoff.
+CHATTY_AI_DISABLED = os.environ.get("CHATTY_AI_DISABLED", "").strip().lower() in {
+    "1", "true", "yes", "on"
+}
+CHATTY_AI_DISABLED_MESSAGE = (
+    os.environ.get("CHATTY_AI_DISABLED_MESSAGE")
+    or "Recebemos sua mensagem. Um atendente humano vai responder em breve."
+).strip()
 # Polar.sh Platform Billing (Primary SaaS Subscription Gateway)
 POLAR_ACCESS_TOKEN = os.environ.get("POLAR_ACCESS_TOKEN", "").strip()
 POLAR_WEBHOOK_SECRET = os.environ.get("POLAR_WEBHOOK_SECRET", "").strip()
