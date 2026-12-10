@@ -27,7 +27,6 @@ services:
       CHATTY_FRONTEND_URL: ${CHATTY_FRONTEND_URL:-https://chatty.apps.7club.com.br}
       CHATTY_BACKEND_URL: ${CHATTY_BACKEND_URL:-https://chatty-api.apps.7club.com.br}
       FRONTEND_URL: ${FRONTEND_URL:-https://chatty.apps.7club.com.br}
-      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
     expose:
       - "8000"
     security_opt:

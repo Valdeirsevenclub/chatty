@@ -24,27 +24,31 @@
 -- ------------------------------------------------------------------------------
 -- 1. FIX CRITICAL ERROR: Enable RLS on public.chatty_payment_integrations
 -- ------------------------------------------------------------------------------
-ALTER TABLE IF EXISTS public.chatty_payment_integrations ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "chatty_payment_integrations_service_role" ON public.chatty_payment_integrations;
-CREATE POLICY "chatty_payment_integrations_service_role"
-  ON public.chatty_payment_integrations
-  FOR ALL
-  TO service_role
-  USING (true)
-  WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Users can manage payment integrations for their own bots" ON public.chatty_payment_integrations;
-CREATE POLICY "Users can manage payment integrations for their own bots"
-  ON public.chatty_payment_integrations
-  FOR ALL
-  TO authenticated
-  USING (
-    bot_id IN (SELECT id FROM public.chatty_bots WHERE user_id = (SELECT auth.uid()))
-  )
-  WITH CHECK (
-    bot_id IN (SELECT id FROM public.chatty_bots WHERE user_id = (SELECT auth.uid()))
-  );
+DO $$
+BEGIN
+  IF to_regclass('public.chatty_payment_integrations') IS NULL THEN
+    RETURN;
+  END IF;
+  ALTER TABLE public.chatty_payment_integrations ENABLE ROW LEVEL SECURITY;
+  DROP POLICY IF EXISTS "chatty_payment_integrations_service_role" ON public.chatty_payment_integrations;
+  CREATE POLICY "chatty_payment_integrations_service_role"
+    ON public.chatty_payment_integrations
+    FOR ALL
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
+  DROP POLICY IF EXISTS "Users can manage payment integrations for their own bots" ON public.chatty_payment_integrations;
+  CREATE POLICY "Users can manage payment integrations for their own bots"
+    ON public.chatty_payment_integrations
+    FOR ALL
+    TO authenticated
+    USING (
+      bot_id IN (SELECT id FROM public.chatty_bots WHERE user_id = (SELECT auth.uid()))
+    )
+    WITH CHECK (
+      bot_id IN (SELECT id FROM public.chatty_bots WHERE user_id = (SELECT auth.uid()))
+    );
+END $$;
 
 
 -- ------------------------------------------------------------------------------
