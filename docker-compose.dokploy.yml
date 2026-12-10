@@ -1,0 +1,105 @@
+# Chatty (PersonaliAI) — Dokploy / deckard
+# Requer Supabase managed (Auth+DB+Storage). Sem keys reais: sobe health, login não fecha.
+# Domínios: chatty.apps.7club.com.br (frontend) · chatty-api.apps.7club.com.br (backend)
+
+name: chatty
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      DEPLOYMENT_PROFILE: managed_supabase
+      PORT: 8000
+      CHATTY_ENFORCE_AI_QUOTAS: "false"
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
+      SUPABASE_DB_HOST: ${SUPABASE_DB_HOST:-}
+      SUPABASE_DB_PORT: ${SUPABASE_DB_PORT:-5432}
+      SUPABASE_DB_NAME: ${SUPABASE_DB_NAME:-postgres}
+      SUPABASE_DB_USER: ${SUPABASE_DB_USER:-postgres}
+      SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD:-}
+      FUNCTION_SECRET: ${FUNCTION_SECRET}
+      BYOK_ENCRYPTION_KEY: ${BYOK_ENCRYPTION_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    expose:
+      - "8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.chatty-api-web.rule=Host(`chatty-api.apps.7club.com.br`)
+      - traefik.http.routers.chatty-api-web.entrypoints=web
+      - traefik.http.routers.chatty-api-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.chatty-api-web.service=chatty-api
+      - traefik.http.routers.chatty-api-websecure.rule=Host(`chatty-api.apps.7club.com.br`)
+      - traefik.http.routers.chatty-api-websecure.entrypoints=websecure
+      - traefik.http.routers.chatty-api-websecure.tls.certresolver=letsencrypt
+      - traefik.http.routers.chatty-api-websecure.service=chatty-api
+      - traefik.http.services.chatty-api.loadbalancer.server.port=8000
+    networks:
+      - dokploy-network
+      - default
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-https://chatty-api.apps.7club.com.br}
+        NEXT_PUBLIC_DEPLOYMENT_PROFILE: ${NEXT_PUBLIC_DEPLOYMENT_PROFILE:-managed_supabase}
+        NEXT_PUBLIC_POLAR_PORTAL_URL: ${NEXT_PUBLIC_POLAR_PORTAL_URL:-}
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    expose:
+      - "3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'node -e ''fetch("http://127.0.0.1:3000/").then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))'''
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.chatty-web.rule=Host(`chatty.apps.7club.com.br`)
+      - traefik.http.routers.chatty-web.entrypoints=web
+      - traefik.http.routers.chatty-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.chatty-web.service=chatty-web
+      - traefik.http.routers.chatty-websecure.rule=Host(`chatty.apps.7club.com.br`)
+      - traefik.http.routers.chatty-websecure.entrypoints=websecure
+      - traefik.http.routers.chatty-websecure.tls.certresolver=letsencrypt
+      - traefik.http.routers.chatty-websecure.service=chatty-web
+      - traefik.http.services.chatty-web.loadbalancer.server.port=3000
+    networks:
+      - dokploy-network
+      - default
+
+networks:
+  dokploy-network:
+    external: true
+  default:
