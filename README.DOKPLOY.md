@@ -3,8 +3,8 @@
 | Item | Valor |
 |------|--------|
 | Painel | https://ops.7club.com.br → **Chatty** |
-| Frontend | https://chatty.apps.7club.com.br |
-| API | https://chatty-api.apps.7club.com.br |
+| Frontend | https://chatty.7club.com.br (alias apps: chatty.apps.7club.com.br) |
+| API | https://chatty-api.7club.com.br |
 | Compose | `docker-compose.dokploy.yml` |
 | Repo | `Valdeirsevenclub/chatty` (`main`) |
 | Upstream | [PersonaliAI/chatty](https://github.com/PersonaliAI/chatty) |
@@ -22,7 +22,7 @@ Chatty **exige** projeto Supabase (Auth + Postgres + Storage + Realtime):
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-NEXT_PUBLIC_BACKEND_URL=https://chatty-api.apps.7club.com.br
+NEXT_PUBLIC_BACKEND_URL=https://chatty-api.7club.com.br
 SUPABASE_URL=https://xxxx.supabase.co
 SUPABASE_SECRET_KEY=...
 SUPABASE_DB_HOST=db.xxxx.supabase.co

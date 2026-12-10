@@ -45,14 +45,16 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.chatty-api-web.rule=Host(`chatty-api.apps.7club.com.br`)
+      - traefik.http.routers.chatty-api-web.rule=Host(`chatty-api.7club.com.br`) || Host(`chatty-api.apps.7club.com.br`)
       - traefik.http.routers.chatty-api-web.entrypoints=web
       - traefik.http.routers.chatty-api-web.middlewares=redirect-to-https@file
       - traefik.http.routers.chatty-api-web.service=chatty-api
-      - traefik.http.routers.chatty-api-websecure.rule=Host(`chatty-api.apps.7club.com.br`)
+      - traefik.http.routers.chatty-api-websecure.rule=Host(`chatty-api.7club.com.br`) || Host(`chatty-api.apps.7club.com.br`)
       - traefik.http.routers.chatty-api-websecure.entrypoints=websecure
       - traefik.http.routers.chatty-api-websecure.tls.certresolver=letsencrypt
       - traefik.http.routers.chatty-api-websecure.service=chatty-api
+      - traefik.http.routers.chatty-api-websecure.tls.domains[0].main=chatty-api.7club.com.br
+      - traefik.http.routers.chatty-api-websecure.tls.domains[1].main=chatty-api.apps.7club.com.br
       - traefik.http.services.chatty-api.loadbalancer.server.port=8000
     networks:
       - default
@@ -64,7 +66,7 @@ services:
       args:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-https://chatty-api.apps.7club.com.br}
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-https://chatty-api.7club.com.br}
         NEXT_PUBLIC_DEPLOYMENT_PROFILE: ${NEXT_PUBLIC_DEPLOYMENT_PROFILE:-managed_supabase}
         NEXT_PUBLIC_POLAR_PORTAL_URL: ${NEXT_PUBLIC_POLAR_PORTAL_URL:-}
     environment:
@@ -91,14 +93,16 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.chatty-web.rule=Host(`chatty.apps.7club.com.br`)
+      - traefik.http.routers.chatty-web.rule=Host(`chatty.7club.com.br`) || Host(`chatty.apps.7club.com.br`)
       - traefik.http.routers.chatty-web.entrypoints=web
       - traefik.http.routers.chatty-web.middlewares=redirect-to-https@file
       - traefik.http.routers.chatty-web.service=chatty-web
-      - traefik.http.routers.chatty-websecure.rule=Host(`chatty.apps.7club.com.br`)
+      - traefik.http.routers.chatty-websecure.rule=Host(`chatty.7club.com.br`) || Host(`chatty.apps.7club.com.br`)
       - traefik.http.routers.chatty-websecure.entrypoints=websecure
       - traefik.http.routers.chatty-websecure.tls.certresolver=letsencrypt
       - traefik.http.routers.chatty-websecure.service=chatty-web
+      - traefik.http.routers.chatty-websecure.tls.domains[0].main=chatty.7club.com.br
+      - traefik.http.routers.chatty-websecure.tls.domains[1].main=chatty.apps.7club.com.br
       - traefik.http.services.chatty-web.loadbalancer.server.port=3000
     networks:
       - default
