@@ -51,7 +51,6 @@ services:
       - traefik.http.services.chatty-api.loadbalancer.server.port=8000
     networks:
       - dokploy-network
-      - default
 
   frontend:
     build:
@@ -97,9 +96,7 @@ services:
       - traefik.http.services.chatty-web.loadbalancer.server.port=3000
     networks:
       - dokploy-network
-      - default
 
 networks:
   dokploy-network:
     external: true
-  default:
