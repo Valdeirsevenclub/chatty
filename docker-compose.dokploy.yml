@@ -22,6 +22,12 @@ services:
       FUNCTION_SECRET: ${FUNCTION_SECRET}
       BYOK_ENCRYPTION_KEY: ${BYOK_ENCRYPTION_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CHATTY_AI_DISABLED: ${CHATTY_AI_DISABLED:-true}
+      CHATTY_AI_DISABLED_MESSAGE: ${CHATTY_AI_DISABLED_MESSAGE:-Recebemos sua mensagem. Um atendente humano vai responder em breve.}
+      CHATTY_FRONTEND_URL: ${CHATTY_FRONTEND_URL:-https://chatty.apps.7club.com.br}
+      CHATTY_BACKEND_URL: ${CHATTY_BACKEND_URL:-https://chatty-api.apps.7club.com.br}
+      FRONTEND_URL: ${FRONTEND_URL:-https://chatty.apps.7club.com.br}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
     expose:
       - "8000"
     security_opt:

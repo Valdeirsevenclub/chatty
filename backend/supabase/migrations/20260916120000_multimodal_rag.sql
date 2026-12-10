@@ -1,4 +1,4 @@
-﻿-- Migration: Industrial Multimodal RAG (MM-RAG) - Images, Videos, & Product Catalog
+-- Migration: Industrial Multimodal RAG (MM-RAG) - Images, Videos, & Product Catalog
 -- Supports visual similarity search (e.g. clothing/product photo matching),
 -- video keyframe retrieval with timestamp jump, and structured product cards.
 

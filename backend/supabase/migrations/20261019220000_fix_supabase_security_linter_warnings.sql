@@ -18,23 +18,24 @@
 -- ------------------------------------------------------------------------------
 -- 1. Enable RLS on public.chatty_lifecycle_emails
 -- ------------------------------------------------------------------------------
-ALTER TABLE IF EXISTS public.chatty_lifecycle_emails ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "chatty_lifecycle_emails_service_role" ON public.chatty_lifecycle_emails;
-CREATE POLICY "chatty_lifecycle_emails_service_role"
-  ON public.chatty_lifecycle_emails
-  FOR ALL
-  TO service_role
-  USING (true)
-  WITH CHECK (true);
-
-DROP POLICY IF EXISTS "chatty_lifecycle_emails_authenticated_select" ON public.chatty_lifecycle_emails;
 DO $$
 BEGIN
+  IF to_regclass('public.chatty_lifecycle_emails') IS NULL THEN
+    RETURN;
+  END IF;
+  ALTER TABLE public.chatty_lifecycle_emails ENABLE ROW LEVEL SECURITY;
+  DROP POLICY IF EXISTS "chatty_lifecycle_emails_service_role" ON public.chatty_lifecycle_emails;
+  CREATE POLICY "chatty_lifecycle_emails_service_role"
+    ON public.chatty_lifecycle_emails
+    FOR ALL
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
+  DROP POLICY IF EXISTS "chatty_lifecycle_emails_authenticated_select" ON public.chatty_lifecycle_emails;
   IF EXISTS (
-    SELECT 1 FROM information_schema.columns 
-    WHERE table_schema = 'public' 
-      AND table_name = 'chatty_lifecycle_emails' 
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'chatty_lifecycle_emails'
       AND column_name = 'user_id'
   ) THEN
     EXECUTE 'CREATE POLICY "chatty_lifecycle_emails_authenticated_select" ON public.chatty_lifecycle_emails FOR SELECT TO authenticated USING (user_id = auth.uid())';

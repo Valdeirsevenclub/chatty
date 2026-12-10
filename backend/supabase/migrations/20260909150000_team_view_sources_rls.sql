@@ -1,4 +1,4 @@
-﻿-- Allow team members to view/read sources for bots they belong to.
+-- Allow team members to view/read sources for bots they belong to.
 -- Fixes issue where team members without explicit 'sources' write permission
 -- saw 'Trained Sources: 0 Active' on the Overview dashboard card.
 

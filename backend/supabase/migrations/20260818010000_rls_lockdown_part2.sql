@@ -39,9 +39,17 @@ CREATE POLICY "Users view their own subscription" ON user_subscriptions
 -- ── lemon_events ─────────────────────────────────────────────────────────
 -- Pure internal webhook-event log (billing), no user-facing access at all -
 -- enable RLS with zero policies so only the service role can touch it.
-ALTER TABLE lemon_events ENABLE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  IF to_regclass('public.lemon_events') IS NOT NULL THEN
+    ALTER TABLE lemon_events ENABLE ROW LEVEL SECURITY;
+  END IF;
+END $$;
 
 -- ── _manual_migrations_log ───────────────────────────────────────────────
 -- Internal migration-tracking table (not part of the app schema) - same
--- treatment, service role only.
-ALTER TABLE _manual_migrations_log ENABLE ROW LEVEL SECURITY;
+-- treatment, service role only. May be absent on fresh self-host installs.
+DO $$ BEGIN
+  IF to_regclass('public._manual_migrations_log') IS NOT NULL THEN
+    ALTER TABLE _manual_migrations_log ENABLE ROW LEVEL SECURITY;
+  END IF;
+END $$;
