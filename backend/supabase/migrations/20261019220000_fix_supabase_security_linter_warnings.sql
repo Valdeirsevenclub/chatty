@@ -56,8 +56,10 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON p.pronamespace = n.oid 
-    WHERE n.nspname = 'public' AND p.proname = 'increment_api_key_usage'
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON p.pronamespace = n.oid
+    WHERE n.nspname = 'public'
+      AND p.proname = 'increment_api_key_usage'
+      AND pg_get_function_identity_arguments(p.oid) = 'uuid'
   ) THEN
     ALTER FUNCTION public.increment_api_key_usage(uuid) SET search_path = public, pg_temp;
   END IF;
@@ -65,33 +67,34 @@ END $$;
 
 
 -- ------------------------------------------------------------------------------
--- 3. Revoke EXECUTE on TRIGGER functions (Never callable via PostgREST RPC)
+-- 3-5. Revoke/grant EXECUTE on optional RPCs (skip when function absent)
 -- ------------------------------------------------------------------------------
--- chatty_enforce_bot_limit() is a BEFORE INSERT trigger on chatty_bots
-REVOKE EXECUTE ON FUNCTION public.chatty_enforce_bot_limit() FROM PUBLIC, anon, authenticated;
-
--- handle_new_auth_user() is an AFTER INSERT trigger on auth.users
-REVOKE EXECUTE ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
-
-
--- ------------------------------------------------------------------------------
--- 4. Revoke EXECUTE on internal maintenance & cleanup functions
--- ------------------------------------------------------------------------------
--- prune_chatty_channel_events() is an internal cron job / maintenance procedure
-REVOKE EXECUTE ON FUNCTION public.prune_chatty_channel_events() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.prune_chatty_channel_events() TO service_role;
-
-
--- ------------------------------------------------------------------------------
--- 5. Revoke EXECUTE from anon & untrusted roles on backend-only RPCs
--- ------------------------------------------------------------------------------
--- increment_api_key_usage: only backend worker needs execute
-REVOKE EXECUTE ON FUNCTION public.increment_api_key_usage(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.increment_api_key_usage(uuid) TO service_role;
-
--- publish_chatty_flow_version_v2: only authenticated flow editors & service_role
-REVOKE EXECUTE ON FUNCTION public.publish_chatty_flow_version_v2(uuid, integer, jsonb, text, uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.publish_chatty_flow_version_v2(uuid, integer, jsonb, text, uuid, text) TO authenticated, service_role;
+DO $$
+BEGIN
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.chatty_enforce_bot_limit() FROM PUBLIC, anon, authenticated;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.prune_chatty_channel_events() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.prune_chatty_channel_events() TO service_role;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.increment_api_key_usage(uuid) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.increment_api_key_usage(uuid) TO service_role;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.publish_chatty_flow_version_v2(uuid, integer, jsonb, text, uuid, text) FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.publish_chatty_flow_version_v2(uuid, integer, jsonb, text, uuid, text) TO authenticated, service_role;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+END $$;
 
 
 -- ------------------------------------------------------------------------------
@@ -165,17 +168,26 @@ END $$;
 
 
 -- ------------------------------------------------------------------------------
--- 7. Fix RLS Policy Helper Functions: current_user_id, chatty_has_bot_access, chatty_has_bot_permission
+-- 7. Fix RLS Policy Helper Functions (skip when absent on fresh self-host)
 -- ------------------------------------------------------------------------------
--- Revoke from anon & public to prevent unauthenticated PostgREST RPC invocation
-REVOKE EXECUTE ON FUNCTION public.current_user_id() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.current_user_id() TO authenticated, service_role;
-ALTER FUNCTION public.current_user_id() SET search_path = public, pg_temp;
-
-REVOKE EXECUTE ON FUNCTION public.chatty_has_bot_access(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.chatty_has_bot_access(uuid) TO authenticated, service_role;
-ALTER FUNCTION public.chatty_has_bot_access(uuid) SET search_path = public, pg_temp;
-
-REVOKE EXECUTE ON FUNCTION public.chatty_has_bot_permission(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.chatty_has_bot_permission(uuid, text) TO authenticated, service_role;
-ALTER FUNCTION public.chatty_has_bot_permission(uuid, text) SET search_path = public, pg_temp;
+DO $$
+BEGIN
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.current_user_id() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.current_user_id() TO authenticated, service_role;
+    ALTER FUNCTION public.current_user_id() SET search_path = public, pg_temp;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.chatty_has_bot_access(uuid) FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.chatty_has_bot_access(uuid) TO authenticated, service_role;
+    ALTER FUNCTION public.chatty_has_bot_access(uuid) SET search_path = public, pg_temp;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+  BEGIN
+    REVOKE EXECUTE ON FUNCTION public.chatty_has_bot_permission(uuid, text) FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.chatty_has_bot_permission(uuid, text) TO authenticated, service_role;
+    ALTER FUNCTION public.chatty_has_bot_permission(uuid, text) SET search_path = public, pg_temp;
+  EXCEPTION WHEN undefined_function THEN NULL;
+  END;
+END $$;
