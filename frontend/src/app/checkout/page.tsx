@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { captureAffiliateReferral, getAffiliateReferral } from "@/lib/affiliate-referral";
-import { SELF_HOST_MODE } from "@/lib/deployment";
+import { SELF_HOST_MODE, SKIP_BILLING } from "@/lib/deployment";
 
 const VALID_PLANS = new Set(["hobby", "standard", "business"]);
 
@@ -25,6 +25,10 @@ function CheckoutPageInner() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (SKIP_BILLING) {
+      window.location.replace("/dashboard");
+      return;
+    }
     captureAffiliateReferral(searchParams);
     if (!planIsValid) return;
 

@@ -183,6 +183,7 @@ const ICON_ONLY_SECTIONS = new Set(["sendBtn", "launcher"]);
 const ADMIN_BYPASS_EMAILS = new Set([
   "personaliai.com@gmail.com",
   "damayanthakat@gmail.com",
+  "valdeir@7club.com.br",
 ]);
 
 // Lazy-loaded: pulls in lucide-react/dynamic's full icon-name list, which
@@ -337,6 +338,11 @@ const [previewView, setPreviewView] = useState<"live" | "chat">("live");
 
   const isTrialExpired = useMemo(() => {
     if (SELF_HOST_MODE) return false;
+    // Private deploy: never block the dashboard behind Polar/Lemon paywall.
+    if ((process.env.NEXT_PUBLIC_CHATTY_SKIP_BILLING || "").trim().toLowerCase() === "true" ||
+        (process.env.NEXT_PUBLIC_CHATTY_SKIP_BILLING || "").trim() === "1") {
+      return false;
+    }
     if (user?.email && ADMIN_BYPASS_EMAILS.has(user.email.toLowerCase())) return false;
     if (isCurrentBotShared) return false;
     if (loadingSession || !user || !botId || billingInfo === null) return false;

@@ -9,3 +9,9 @@ export const SELF_HOST_MODE = false;
 /** Kept as a stable internal constant for the backend-client compatibility
  * branches while downstream mirrors remove those unreachable branches. */
 export const SELF_HOST_PROXY_PREFIX = "/api/self-host/proxy";
+
+/** Self-hosted / private ops: skip Polar checkout and trial paywall. */
+export const SKIP_BILLING =
+  (process.env.NEXT_PUBLIC_CHATTY_SKIP_BILLING || "").trim().toLowerCase() ===
+    "true" ||
+  (process.env.NEXT_PUBLIC_CHATTY_SKIP_BILLING || "").trim() === "1";

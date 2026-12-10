@@ -17,7 +17,7 @@ import {
   Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { SELF_HOST_MODE } from "@/lib/deployment";
+import { SELF_HOST_MODE, SKIP_BILLING } from "@/lib/deployment";
 import { BACKEND_URL } from "@/lib/backend-client";
 import { safeRelativePath } from "@/lib/safe-url";
 import { ModernDropdown, DropdownOption } from "@/components/auth/modern-dropdown";
@@ -248,8 +248,12 @@ function OnboardingPageInner() {
         },
       });
 
-      // Seamless redirect to dashboard
-      // Seamless redirect to Polar.sh checkout to authorize card for 14-day trial ($0.00 charged today)
+      // Private/self-host ops: never force Polar checkout.
+      if (SKIP_BILLING) {
+        window.location.href = next || "/dashboard";
+        return;
+      }
+      // Cloud SaaS: Polar.sh checkout to authorize card for 14-day trial.
       const planKey = selectedPlan.replace("chatty_", "");
       window.location.href = `/checkout?plan=${encodeURIComponent(planKey)}`;
     } catch (err: unknown) {

@@ -55,6 +55,7 @@ interface BillingTabProps {
 const ADMIN_BYPASS_EMAILS = new Set([
   "personaliai.com@gmail.com",
   "damayanthakat@gmail.com",
+  "valdeir@7club.com.br",
 ]);
 
 const PLAN_LABELS: Record<string, string> = {
