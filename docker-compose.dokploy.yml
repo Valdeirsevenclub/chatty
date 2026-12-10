@@ -50,7 +50,7 @@ services:
       - traefik.http.routers.chatty-api-websecure.service=chatty-api
       - traefik.http.services.chatty-api.loadbalancer.server.port=8000
     networks:
-      - dokploy-network
+      - default
 
   frontend:
     build:
@@ -95,8 +95,11 @@ services:
       - traefik.http.routers.chatty-websecure.service=chatty-web
       - traefik.http.services.chatty-web.loadbalancer.server.port=3000
     networks:
-      - dokploy-network
+      - default
 
+# Compose sempre tenta criar `<project>_default`. No deckard o pool de
+# subnets acabou — reusa a overlay do Dokploy (sem bridge nova).
 networks:
-  dokploy-network:
+  default:
+    name: dokploy-network
     external: true
