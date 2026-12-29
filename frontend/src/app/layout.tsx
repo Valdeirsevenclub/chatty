@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, DM_Sans, Quicksand, Space_Grotesk, Lora, Playfair_Display } from "next/font/google";
 import { FirebaseAnalytics } from "@/components/firebase-analytics";
+import { OpenObserveRum } from "@/components/openobserve-rum";
 import "./globals.css";
 import "./flow/flow-manager-embedded.css";
 // NOTE: the "Chatty on Chatty" support widget (eating our own dog food) is
@@ -89,6 +90,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {children}
         <FirebaseAnalytics />
+        <OpenObserveRum />
       </body>
     </html>
   );
